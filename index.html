@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小鎮物語</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f0ebe0;
+    font-family: 'Noto Sans TC', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: #3d3225;
+    color: #f5efe0;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+
+  header h1 {
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 2px;
+  }
+
+  .res-bar {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .res-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  .res-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .toolbar {
+    width: 54px;
+    background: #3d3225;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .tool-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.15s;
+    background: #4a3d30;
+    color: #d4c4a0;
+    position: relative;
+  }
+
+  .tool-btn:hover { background: #5c4d3d; }
+  .tool-btn.active { background: #8b6914; color: #fff; box-shadow: 0 0 0 2px #c9a84c; }
+
+  .tool-btn .cost {
+    position: absolute;
+    bottom: 2px;
+    right: 3px;
+    font-size: 8px;
+    color: #a09070;
+    line-height: 1;
+  }
+
+  .map-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dde5c8;
+    overflow: auto;
+    padding: 20px;
+  }
+
+  canvas {
+    cursor: crosshair;
+    image-rendering: pixelated;
+    border-radius: 4px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+
+  .info-bar {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(61,50,37,0.9);
+    color: #f5efe0;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .save-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .save-overlay.show { display: flex; }
+  .save-card {
+    background: #f5efe0;
+    border-radius: 12px;
+    padding: 28px 32px;
+    max-width: 320px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .save-card h3 { color: #3d3225; margin-bottom: 12px; font-size: 15px; }
+  .save-card p { color: #7a6a55; font-size: 12px; margin-bottom: 18px; line-height: 1.6; }
+  .save-card button {
+    background: #8b6914;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 24px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .save-card button:hover { background: #7a5a10; }
+
+  .menu-btn {
+    background: none;
+    border: none;
+    color: #f5efe0;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 5px;
+  }
+  .menu-btn:hover { background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏡 小鎮物語</h1>
+  <div class="res-bar">
+    <div class="res-item"><div class="res-icon" style="background:#e8c84a;">💰</div><span id="rGold">500</span></div>
+    <div class="res-item"><div class="res-icon" style="background:#8b6914;">🪵</div><span id="rWood">50</span></div>
+    <div class="res-item"><div class="res-icon" style="background:#4a90c4;">🐟</div><span id="rFish">0</span></div>
+    <div class="res-item"><div class="res-icon" style="background:#d4728a;">🌸</div><span id="rFlower">0</span></div>
+    <button class="menu-btn" onclick="resetGame()">重置</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="toolbar">
+    <button class="tool-btn active" data-tool="none" title="選擇">
+      <span>👆</span>
+    </button>
+    <button class="tool-btn" data-tool="house" title="房子">
+      <span>🏠</span>
+      <span class="cost">80💰</span>
+    </button>
+    <button class="tool-btn" data-tool="tree" title="種樹">
+      <span>🌳</span>
+      <span class="cost">20💰</span>
+    </button>
+    <button class="tool-btn" data-tool="fishpond" title="魚池">
+      <span>💧</span>
+      <span class="cost">50💰</span>
+    </button>
+    <button class="tool-btn" data-tool="garden" title="花園">
+      <span>🌷</span>
+      <span class="cost">30💰</span>
+    </button>
+    <button class="tool-btn" data-tool="demolish" title="拆除">
+      <span>🪓</span>
+    </button>
+  </div>
+  <div class="map-container">
+    <canvas id="map"></canvas>
+  </div>
+</div>
+
+<div class="info-bar" id="info">左鍵建築　右鍵取消</div>
+
+<div class="save-overlay" id="saveOverlay">
+  <div class="save-card">
+    <h3>存檔成功 ✓</h3>
+    <p>你的小鎮已自動儲存</p>
+    <button onclick="document.getElementById('saveOverlay').classList.remove('show')">確定</button>
+  </div>
+</div>
+
+<script>
+// === CONFIG ===
+const GRID = 16;         // 16x16 tiles
+const TILE = 36;          // pixels per tile
+const COLS = 32;
+const ROWS = 24;
+
+const COSTS = { house: 80, tree: 20, fishpond: 50, garden: 30 };
+const RESOURCES = { house: { wood: 10 }, tree: {}, fishpond: {}, garden: {} };
+
+// === STATE ===
+var state = {
+  gold: 500,
+  wood: 50,
+  fish: 0,
+  flower: 0,
+  grid: Array.from({length: ROWS}, () => Array(COLS).fill(null)),
+  tick: 0,
+  selected: 'none'
+};
+
+// === CANVAS ===
+var canvas = document.getElementById('map');
+var ctx = canvas.getContext('2d');
+canvas.width = COLS * TILE;
+canvas.height = ROWS * TILE;
+
+// === INIT ===
+function init() {
+  var saved = localStorage.getItem('town_save');
+  if (saved) {
+    try {
+      var d = JSON.parse(saved);
+      state.gold = d.gold || 500;
+      state.wood = d.wood || 50;
+      state.fish = d.fish || 0;
+      state.flower = d.flower || 0;
+      state.grid = d.grid || state.grid;
+    } catch(e) {}
+  }
+  updateResBar();
+  requestAnimationFrame(drawLoop);
+}
+
+// === DRAW LOOP ===
+function drawLoop() {
+  state.tick++;
+  draw();
+  setTimeout(() => requestAnimationFrame(drawLoop), 120); // slow for idle/ambient
+}
+
+// === DRAWING ===
+function draw() {
+  // Background
+  ctx.fillStyle = '#c8d8a0';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+  ctx.lineWidth = 0.5;
+  for (var x = 0; x <= COLS; x++) {
+    ctx.beginPath(); ctx.moveTo(x*TILE, 0); ctx.lineTo(x*TILE, canvas.height); ctx.stroke();
+  }
+  for (var y = 0; y <= ROWS; y++) {
+    ctx.beginPath(); ctx.moveTo(0, y*TILE); ctx.lineTo(canvas.width, y*TILE); ctx.stroke();
+  }
+
+  // Tiles
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var cell = state.grid[r][c];
+      if (!cell) continue;
+      drawTile(ctx, c, r, cell, state.tick);
+    }
+  }
+
+  // Hover preview
+  if (state.hover && state.selected !== 'none' && state.selected !== 'demolish') {
+    var hc = state.hover.c; var hr = state.hover.r;
+    if (!state.grid[hr][hc]) {
+      ctx.globalAlpha = 0.45;
+      drawTile(ctx, hc, hr, { type: state.selected, stage: 0, age: 0 }, state.tick);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(139,105,20,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(hc*TILE+1, hr*TILE+1, TILE-2, TILE-2);
+    }
+  }
+}
+
+// === TILE DRAWING ===
+function drawTile(ctx, c, r, cell, tick) {
+  var x = c * TILE, y = r * TILE, cx = x + TILE/2, cy = y + TILE/2;
+  var t = tick;
+
+  if (cell.type === 'house') {
+    // House body
+    var roofColors = ['#7a5c30', '#8b6a38', '#9c7840'];
+    var col = roofColors[(c+r) % 3];
+    var bodyH = 22, bodyY = y + TILE - bodyH - 3;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(cx+2, y+TILE-2, 13, 4, 0, 0, Math.PI*2);
+    ctx.fill();
+    // wall
+    ctx.fillStyle = '#e8d5a8';
+    ctx.fillRect(x+4, bodyY, TILE-8, bodyH);
+    // roof
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x+1, bodyY);
+    ctx.lineTo(cx, y+4);
+    ctx.lineTo(x+TILE-1, bodyY);
+    ctx.closePath();
+    ctx.fill();
+    // roof outline
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+    // door
+    ctx.fillStyle = '#6b4a22';
+    ctx.fillRect(cx-3, y+TILE-14, 6, 11);
+    // window
+    ctx.fillStyle = '#c8dff0';
+    ctx.fillRect(x+6, bodyY+4, 5, 5);
+    ctx.fillRect(x+TILE-11, bodyY+4, 5, 5);
+    // chimney smoke
+    if (t % 40 < 30) {
+      ctx.fillStyle = 'rgba(200,190,170,' + (0.3 + 0.2*Math.sin(t*0.2)) + ')';
+      for (var si = 0; si < 3; si++) {
+        var soff = ((t + si*12) % 36);
+        ctx.beginPath();
+        ctx.arc(cx+10, y+2 - soff*0.5, 2+si*0.3, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+
+  else if (cell.type === 'tree') {
+    var stages = cell.stage || 0;
+    var sway = Math.sin(t*0.03 + c*0.5) * 1.5;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.beginPath();
+    ctx.ellipse(cx+1, y+TILE-2, 10, 3, 0, 0, Math.PI*2);
+    ctx.fill();
+    // trunk
+    var trunkH = 8 + stages*2;
+    ctx.fillStyle = '#6b4a22';
+    ctx.fillRect(cx-2, y+TILE-trunkH-3, 4, trunkH);
+    // canopy
+    if (stages === 0) {
+      // sapling
+      ctx.fillStyle = '#8bc34a';
+      ctx.beginPath();
+      ctx.ellipse(cx+sway*0.3, y+TILE-12, 5, 7, 0, 0, Math.PI*2);
+      ctx.fill();
+    } else if (stages === 1) {
+      ctx.fillStyle = '#6b9a28';
+      ctx.beginPath();
+      ctx.ellipse(cx+sway*0.5, y+TILE-18, 9, 11, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#8bc34a';
+      ctx.beginPath();
+      ctx.ellipse(cx+sway*0.5, y+TILE-16, 7, 8, 0, 0, Math.PI*2);
+      ctx.fill();
+    } else {
+      var col1 = ['#4a8020','#5a9025','#3a7018'][(c+r)%3];
+      var col2 = '#6ba832';
+      ctx.fillStyle = col1;
+      ctx.beginPath();
+      ctx.ellipse(cx+sway, y+TILE-24, 14, 15, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = col2;
+      ctx.beginPath();
+      ctx.ellipse(cx+sway-2, y+TILE-22, 10, 11, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  else if (cell.type === 'fishpond') {
+    var wave = Math.sin(t*0.05 + c) * 1.5;
+    // pond
+    ctx.fillStyle = '#4a8ab8';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy+2, 14, 10, 0, 0, Math.PI*2);
+    ctx.fill();
+    // water shimmer
+    ctx.fillStyle = 'rgba(150,200,230,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(cx-3+wave, cy-1, 5, 3, 0.3, 0, Math.PI*2);
+    ctx.fill();
+    // fish
+    var fishCount = cell.fish || 0;
+    for (var fi = 0; fi < Math.min(fishCount, 3); fi++) {
+      var fx = cx + Math.sin(t*0.04 + fi*2.1) * 6;
+      var fy = cy + Math.cos(t*0.05 + fi*1.7) * 3;
+      ctx.fillStyle = '#f08030';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 4, 2, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(fx+4, fy);
+      ctx.lineTo(fx+7, fy-2);
+      ctx.lineTo(fx+7, fy+2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // rocks around edge
+    ctx.fillStyle = '#9a9080';
+    ctx.beginPath(); ctx.ellipse(x+5, y+TILE-4, 4, 2.5, 0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x+TILE-6, y+TILE-3, 3.5, 2, -0.3, 0, Math.PI*2); ctx.fill();
+  }
+
+  else if (cell.type === 'garden') {
+    var flowerCount = cell.flowers || 1;
+    var bloom = cell.stage || 0;
+    // soil
+    ctx.fillStyle = '#8b6a42';
+    ctx.beginPath();
+    ctx.roundRect(x+2, y+TILE-8, TILE-4, 8, 3);
+    ctx.fill();
+    // flowers
+    var flowerColors = ['#e84a7f','#ff8c42','#f0c040','#e060a0','#ff6070'];
+    for (var fl = 0; fl < flowerCount; fl++) {
+      var fx = x + 6 + fl * (TILE-12) / Math.max(flowerCount-1, 1);
+      var fy = y + TILE - 10;
+      var fh = 6 + (bloom * 4);
+      // stem
+      ctx.strokeStyle = '#4a8020';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(fx, y+TILE-8);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+      // petals
+      var fcol = flowerColors[(c+r+fl) % flowerColors.length];
+      ctx.fillStyle = fcol;
+      var petalR = 3 + bloom;
+      ctx.beginPath();
+      ctx.arc(fx, fy - fh, petalR, 0, Math.PI*2);
+      ctx.fill();
+      // center
+      ctx.fillStyle = '#f8e040';
+      ctx.beginPath();
+      ctx.arc(fx, fy - fh, petalR * 0.4, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  else if (cell.type === 'demolish') {
+    ctx.strokeStyle = '#c0392b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x+3, y+3, TILE-6, TILE-6);
+    ctx.beginPath();
+    ctx.moveTo(x+5, y+5); ctx.lineTo(x+TILE-5, y+TILE-5);
+    ctx.moveTo(x+TILE-5, y+5); ctx.lineTo(x+5, y+TILE-5);
+    ctx.stroke();
+  }
+}
+
+// === GAME LOGIC ===
+function tryBuild(c, r) {
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  var tool = state.selected;
+
+  if (tool === 'none') return;
+
+  if (tool === 'demolish') {
+    var existing = state.grid[r][c];
+    if (existing) {
+      // Refund half for houses/trees, nothing for fishpond/garden
+      if (existing.type === 'house') state.gold += Math.floor(COSTS.house * 0.5);
+      if (existing.type === 'tree') state.gold += Math.floor(COSTS.tree * 0.3);
+      state.grid[r][c] = null;
+      updateResBar();
+      save();
+    }
+    return;
+  }
+
+  if (state.grid[r][c]) return;
+
+  var cost = COSTS[tool];
+  if (!cost || state.gold < cost) {
+    showInfo('💰 金幣不足！');
+    return;
+  }
+
+  state.gold -= cost;
+  state.grid[r][c] = { type: tool, stage: 0, age: 0, fish: 0, flowers: 1 };
+  if (RESOURCES[tool].wood) state.wood += RESOURCES[tool].wood;
+
+  updateResBar();
+  save();
+  showInfo('建造完成！');
+}
+
+// === GROWTH SYSTEM ===
+setInterval(function() {
+  var changed = false;
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var cell = state.grid[r][c];
+      if (!cell) continue;
+      cell.age = (cell.age || 0) + 1;
+
+      if (cell.type === 'tree') {
+        if (cell.stage < 2 && cell.age % 60 === 0) {
+          cell.stage++;
+          changed = true;
+        }
+      }
+      if (cell.type === 'garden') {
+        if (cell.stage < 2 && cell.age % 80 === 0) {
+          cell.stage++;
+          cell.flowers = Math.min(cell.flowers + 1, 4);
+          changed = true;
+        }
+      }
+      if (cell.type === 'fishpond') {
+        if (cell.fish < 5 && cell.age % 100 === 0) {
+          cell.fish++;
+          state.fish++;
+          changed = true;
+        }
+      }
+    }
+  }
+  if (changed) {
+    updateResBar();
+    save();
+  }
+}, 1000);
+
+// === RESOURCES ===
+setInterval(function() {
+  var earned = 0;
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var cell = state.grid[r][c];
+      if (!cell) continue;
+      if (cell.type === 'house') {
+        if (cell.age % 30 === 0) { earned += 5; }
+      }
+      if (cell.type === 'tree') {
+        if (cell.stage >= 1 && cell.age % 60 === 0) { earned += 2; }
+      }
+    }
+  }
+  if (earned > 0) {
+    state.gold += earned;
+    updateResBar();
+    // silent save every 30s
+    save();
+  }
+}, 5000);
+
+// === UI ===
+function updateResBar() {
+  document.getElementById('rGold').textContent = state.gold;
+  document.getElementById('rWood').textContent = state.wood;
+  document.getElementById('rFish').textContent = state.fish;
+  document.getElementById('rFlower').textContent = state.flower;
+}
+
+function showInfo(msg) {
+  var el = document.getElementById('info');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0.7'; }, 2000);
+}
+
+function resetGame() {
+  if (!confirm('確定要重置小鎮嗎？所有建築會消失。')) return;
+  state.gold = 500;
+  state.wood = 50;
+  state.fish = 0;
+  state.flower = 0;
+  state.grid = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+  localStorage.removeItem('town_save');
+  updateResBar();
+}
+
+// === TOOLBAR ===
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.selected = btn.dataset.tool;
+  });
+});
+
+// === CANVAS EVENTS ===
+canvas.addEventListener('click', function(e) {
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var x = (e.clientX - rect.left) * scaleX;
+  var y = (e.clientY - rect.top) * scaleY;
+  var c = Math.floor(x / TILE);
+  var r = Math.floor(y / TILE);
+  tryBuild(c, r);
+});
+
+canvas.addEventListener('mousemove', function(e) {
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var x = (e.clientX - rect.left) * scaleX;
+  var y = (e.clientY - rect.top) * scaleY;
+  state.hover = { c: Math.floor(x / TILE), r: Math.floor(y / TILE) };
+});
+
+canvas.addEventListener('mouseleave', function() {
+  state.hover = null;
+});
+
+canvas.addEventListener('contextmenu', function(e) {
+  e.preventDefault();
+  state.selected = 'none';
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-tool="none"]').classList.add('active');
+});
+
+// === SAVE/LOAD ===
+function save() {
+  var data = {
+    gold: state.gold,
+    wood: state.wood,
+    fish: state.fish,
+    flower: state.flower,
+    grid: state.grid
+  };
+  localStorage.setItem('town_save', JSON.stringify(data));
+}
+
+// === START ===
+init();
+</script>
+</body>
+</html>
